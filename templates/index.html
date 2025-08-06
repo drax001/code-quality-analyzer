@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Analyze a GitHub Repository</h2>
+<form method="POST">
+    <div class="mb-3">
+        <label>GitHub Repo URL</label>
+        <input type="url" name="repo_url" class="form-control" placeholder="https://github.com/user/repo" required>
+    </div>
+    <button class="btn btn-primary">Analyze</button>
+</form>
+{% if error %}
+<div class="alert alert-danger mt-3">{{ error }}</div>
+{% endif %}
+{% endblock %}

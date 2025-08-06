@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2 class="mb-3">Analysis Results</h2>
+<p class="text-muted">Repository: <code>{{ repo_url }}</code></p>
+
+{% if complexity.error %}
+<div class="alert alert-danger">{{ complexity.error }}</div>
+{% endif %}
+{% if linting.error %}
+<div class="alert alert-danger">{{ linting.error }}</div>
+{% endif %}
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title mb-2">Files Scanned</h6>
+        <div class="fs-3 fw-bold">{{ complexity.summary.files if complexity.summary else 0 }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title mb-2">Functions Analyzed</h6>
+        <div class="fs-3 fw-bold">{{ complexity.summary.functions if complexity.summary else 0 }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="card-title mb-2">Avg Complexity</h6>
+        <div class="fs-3 fw-bold">
+          {{ complexity.summary.avg_complexity if complexity.summary else 0 }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Optional chart (Average complexity per file) -->
+{% if chart_filename %}
+<div class="card my-4">
+  <div class="card-body">
+    <h5 class="card-title">Average Complexity per File</h5>
+    <img src="{{ url_for('static', filename=chart_filename) }}"
+         alt="Average complexity per file" class="img-fluid">
+  </div>
+</div>
+{% endif %}
+
+<!-- Complexity table -->
+<h4 class="mt-4">Cyclomatic Complexity by File</h4>
+<div class="table-responsive">
+  <table class="table table-sm table-striped align-middle">
+    <thead>
+      <tr>
+        <th>File</th>
+        <th>Avg CC</th>
+        <th>Functions (name · CC · Rank)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in complexity.files %}
+      <tr>
+        <td><code>{{ f.path }}</code></td>
+        <td>
+          <span class="badge bg-{% if f.avg < 5 %}success{% elif f.avg < 10 %}warning{% else %}danger{% endif %}">
+            {{ f.avg }}
+          </span>
+        </td>
+        <td>
+          {% if f.functions %}
+            <ul class="mb-0">
+            {% for fn in f.functions %}
+              <li>
+                <code>{{ fn.name }}</code>
+                · CC: <span class="badge bg-light text-dark">{{ fn.complexity }}</span>
+                · Rank:
+                <span class="badge bg-{% if fn.rank in ['A','B'] %}success{% elif fn.rank in ['C','D'] %}warning{% else %}danger{% endif %}">
+                  {{ fn.rank }}
+                </span>
+              </li>
+            {% endfor %}
+            </ul>
+          {% else %}
+            <span class="text-muted">No functions found</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      {% if not complexity.files %}
+      <tr><td colspan="3" class="text-muted">No complexity data.</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Linting summary -->
+<h4 class="mt-4">Linting Summary</h4>
+<div class="d-flex gap-2 flex-wrap">
+  <span class="badge bg-secondary">Convention: {{ linting.counts.convention or 0 }}</span>
+  <span class="badge bg-info text-dark">Refactor: {{ linting.counts.refactor or 0 }}</span>
+  <span class="badge bg-warning text-dark">Warning: {{ linting.counts.warning or 0 }}</span>
+  <span class="badge bg-danger">Error: {{ linting.counts.error or 0 }}</span>
+  <span class="badge bg-dark">Fatal: {{ linting.counts.fatal or 0 }}</span>
+</div>
+
+<!-- Top files with most issues -->
+<h5 class="mt-3">Files with Most Lint Issues</h5>
+<div class="table-responsive">
+  <table class="table table-sm table-hover align-middle">
+    <thead>
+      <tr>
+        <th>File</th>
+        <th class="text-end">Issues</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for path, count in linting.by_file.items() %}
+      <tr>
+        <td><code>{{ path }}</code></td>
+        <td class="text-end"><span class="badge bg-secondary">{{ count }}</span></td>
+      </tr>
+      {% endfor %}
+      {% if not linting.by_file %}
+      <tr><td colspan="2" class="text-muted">No issues found.</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<!-- All issues list -->
+<h5 class="mt-4">All Linting Issues</h5>
+<div class="table-responsive">
+  <table class="table table-sm">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Symbol</th>
+        <th>File:Line</th>
+        <th>Message</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for i in linting.issues %}
+      <tr>
+        <td>
+          <span class="badge bg-{% if i.type=='error' %}danger{% elif i.type=='warning' %}warning text-dark{% elif i.type=='fatal' %}dark{% else %}secondary{% endif %}">
+            {{ i.type }}
+          </span>
+        </td>
+        <td><code>{{ i.symbol }}</code></td>
+        <td><code>{{ i.path }}:{{ i.line }}</code></td>
+        <td>{{ i.message }}</td>
+      </tr>
+      {% endfor %}
+      {% if not linting.issues %}
+      <tr><td colspan="4" class="text-muted">No issues reported.</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<a href="/" class="btn btn-secondary mt-3">Analyze Another Repo</a>
+{% endblock %}
